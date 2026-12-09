@@ -1,0 +1,66 @@
+import { formatInr } from '@/lib/format';
+import type { EventInput } from '@/schemas/event';
+import type { Budget } from '@/schemas/plan';
+import type { Issue } from '@/schemas/review';
+import { errorIssue, warningIssue } from './common';
+
+export function validateBudget(budget: Budget, event: EventInput): Issue[] {
+  const issues: Issue[] = [];
+  const sum = budget.items.reduce((total, item) => total + item.amount, 0);
+
+  if (budget.total !== event.budget) {
+    issues.push(
+      errorIssue(
+        'budget.total',
+        `Total ${formatInr(budget.total)} must equal the stated budget ${formatInr(event.budget)}.`,
+      ),
+    );
+  }
+  if (sum !== budget.total) {
+    issues.push(
+      errorIssue(
+        'budget.items',
+        `Line items sum to ${sum} but the total is ${budget.total} (difference ${budget.total - sum}).`,
+      ),
+    );
+  }
+
+  const seen = new Set<string>();
+  budget.items.forEach((item, index) => {
+    if (item.amount <= 0) {
+      issues.push(
+        errorIssue(`budget.items[${index}]`, `${item.category} must be a positive amount.`),
+      );
+    }
+    if (seen.has(item.category)) {
+      issues.push(errorIssue(`budget.items[${index}]`, `${item.category} appears more than once.`));
+    }
+    seen.add(item.category);
+  });
+
+  const contingency = budget.items.find((item) => item.category === 'contingency');
+  if (contingency === undefined) {
+    issues.push(errorIssue('budget.contingency', 'Add a contingency line of 5-10% of the total.'));
+  } else if (
+    contingency.amount * 100 < budget.total * 5 ||
+    contingency.amount * 100 > budget.total * 10
+  ) {
+    issues.push(
+      errorIssue(
+        'budget.contingency',
+        `Contingency ${contingency.amount} must be between 5% and 10% of the total ${budget.total}.`,
+      ),
+    );
+  }
+
+  if (budget.total / event.guests < 150) {
+    issues.push(
+      warningIssue('budget.total', 'Budget is under ₹150 per guest; expect to cut scope.'),
+    );
+  }
+  const catering = budget.items.find((item) => item.category === 'catering');
+  if (catering !== undefined && catering.amount / event.guests < 100) {
+    issues.push(warningIssue('budget.catering', 'Catering is under ₹100 per guest.'));
+  }
+  return issues;
+}
