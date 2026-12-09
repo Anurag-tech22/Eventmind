@@ -5,6 +5,7 @@ import { validateBudget } from './budget';
 import { validateChecklist } from './checklist';
 import { validateSchedule } from './schedule';
 
+/** Dispatches a tagged deliverable to its deterministic domain validator. */
 export function validateOutput(tagged: TaggedOutput, event: EventInput, now: Date): Issue[] {
   switch (tagged.kind) {
     case 'schedule':

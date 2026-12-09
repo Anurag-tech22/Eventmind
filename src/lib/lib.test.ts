@@ -1,6 +1,9 @@
+import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 import { register } from '@/instrumentation';
+import { middleware } from '@/middleware';
 import { EVENT, NOW } from '@/test/fixtures';
+import { buildCsp, securityHeaders } from './csp';
 import {
   addDays,
   fromMinutes,
@@ -134,7 +137,7 @@ describe('rate limiter', () => {
 
 describe('env and instrumentation', () => {
   it('applies defaults and treats blanks as unset', () => {
-    expect(loadEnv({})).toEqual({ GEMINI_MODEL: 'gemini-2.5-flash' });
+    expect(loadEnv({})).toEqual({ GEMINI_MODEL: 'gemini-3.5-flash-lite' });
     expect(loadEnv({ GEMINI_API_KEY: '  ', GEMINI_MODEL: '' }).GEMINI_API_KEY).toBeUndefined();
     expect(loadEnv({ GEMINI_API_KEY: 'abcdefghijkl' }).GEMINI_API_KEY).toBe('abcdefghijkl');
   });
@@ -220,5 +223,31 @@ describe('formatting and plan state', () => {
         },
       ]),
     ).toEqual(['Total mismatch', 'Missing venue task']);
+  });
+});
+
+describe('csp and middleware', () => {
+  it('builds strict nonce and hash CSP headers without unsafe-inline in production', () => {
+    const prodNonce = buildCsp({ isDev: false, nonce: 'abc123' });
+    expect(prodNonce).toContain("script-src 'self' 'nonce-abc123' 'strict-dynamic'");
+    expect(prodNonce).toContain("style-src 'self' 'nonce-abc123'");
+    expect(prodNonce).not.toContain('unsafe-inline');
+
+    const prodHash = buildCsp({ isDev: false, styleHash: 'hashval' });
+    expect(prodHash).toContain("style-src 'self' 'sha256-hashval'");
+
+    const dev = buildCsp({ isDev: true });
+    expect(dev).toContain("'unsafe-eval'");
+    expect(dev).toContain("'unsafe-inline'");
+
+    const headers = securityHeaders(prodNonce);
+    expect(headers.find((h) => h.key === 'X-Permitted-Cross-Domain-Policies')?.value).toBe('none');
+  });
+
+  it('attaches a fresh nonce and CSP header in middleware', () => {
+    const response = middleware(new NextRequest('http://localhost/'));
+    const csp = response.headers.get('Content-Security-Policy') ?? '';
+    expect(csp).toContain("'nonce-");
+    expect(response.headers.get('x-middleware-request-x-nonce')).toBeTruthy();
   });
 });

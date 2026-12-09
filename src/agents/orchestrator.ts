@@ -167,6 +167,70 @@ async function* runTaskGroup(
   return results;
 }
 
+function issuesForTask(issues: readonly Issue[], kind: TaskKind): Issue[] {
+  return issues.filter((issue) => taskKindOfField(issue.field) === kind);
+}
+
+function buildDoneEvent(
+  runs: ReadonlyMap<TaskKind, TaskRun>,
+  plan: Plan,
+  crossIssues: readonly Issue[],
+): AgentEvent {
+  const allAccepted = [...runs.values()].every((run) => run.accepted);
+  const revisions = [...runs.values()].reduce(
+    (total, run) => total + Math.max(0, run.attempts - 1),
+    0,
+  );
+  return {
+    type: 'done',
+    plan,
+    status: allAccepted && !hasErrors(crossIssues) ? 'approved' : 'needs-attention',
+    revisions,
+  };
+}
+
+/** Runs targeted concurrent revisions for previously accepted tasks that failed cross-check. */
+async function* runCrossCheckRepair(
+  deps: AgentDeps,
+  tasks: readonly Assignment[],
+  event: EventInput,
+  runs: Map<TaskKind, TaskRun>,
+  baseline: Plan,
+  crossIssues: readonly Issue[],
+  maxRevisions: number,
+  signal?: AbortSignal,
+): AsyncGenerator<AgentEvent, Plan> {
+  const repairTasks = tasks.filter((assignment) => {
+    const own = issuesForTask(crossIssues, assignment.kind);
+    // A task that already used its revisions is not retried again by the cross-check.
+    return hasErrors(own) && runs.get(assignment.kind)?.accepted === true;
+  });
+
+  const repaired = yield* runTaskGroup(
+    repairTasks,
+    (assignment, taskSignal) => {
+      const own = issuesForTask(crossIssues, assignment.kind);
+      const seed = runs.get(assignment.kind)?.output ?? null;
+      return runTask(
+        { ...deps, signal: taskSignal },
+        assignment,
+        event,
+        seed,
+        own,
+        maxRevisions,
+        (candidate) =>
+          issuesForTask(validateCross(withTaskOutput(baseline, candidate)), assignment.kind),
+      );
+    },
+    signal,
+  );
+
+  for (const [kind, run] of repaired) {
+    if (run.output !== null) runs.set(kind, run);
+  }
+  return assemble(runs) ?? baseline;
+}
+
 /**
  * Pure async generator: yields typed events, performs no I/O except via the provider.
  * Mastermind assigns -> Workhorse + Devil's Advocate run concurrently per task -> cross-check.
@@ -218,49 +282,19 @@ export async function* planEvent(
   yield { type: 'cross-check', issues: crossIssues };
 
   if (hasErrors(crossIssues)) {
-    const baseline = plan;
-    const repairTasks = tasks.filter((assignment) => {
-      const own = crossIssues.filter((issue) => taskKindOfField(issue.field) === assignment.kind);
-      // A task that already used its revisions is not retried again by the cross-check.
-      return hasErrors(own) && runs.get(assignment.kind)?.accepted === true;
-    });
-    const repaired = yield* runTaskGroup(
-      repairTasks,
-      (assignment, signal) => {
-        const own = crossIssues.filter((issue) => taskKindOfField(issue.field) === assignment.kind);
-        const seed = runs.get(assignment.kind)?.output ?? null;
-        return runTask(
-          { ...baseDeps, signal },
-          assignment,
-          event,
-          seed,
-          own,
-          maxRevisions,
-          (candidate) =>
-            validateCross(withTaskOutput(baseline, candidate)).filter(
-              (issue) => taskKindOfField(issue.field) === assignment.kind,
-            ),
-        );
-      },
+    plan = yield* runCrossCheckRepair(
+      baseDeps,
+      tasks,
+      event,
+      runs,
+      plan,
+      crossIssues,
+      maxRevisions,
       options.signal,
     );
-    for (const [kind, run] of repaired) {
-      if (run.output !== null) runs.set(kind, run);
-    }
-    plan = assemble(runs) ?? plan;
     crossIssues = validateCross(plan);
     yield { type: 'cross-check', issues: crossIssues };
   }
 
-  const allAccepted = [...runs.values()].every((run) => run.accepted);
-  const revisions = [...runs.values()].reduce(
-    (total, run) => total + Math.max(0, run.attempts - 1),
-    0,
-  );
-  yield {
-    type: 'done',
-    plan,
-    status: allAccepted && !hasErrors(crossIssues) ? 'approved' : 'needs-attention',
-    revisions,
-  };
+  yield buildDoneEvent(runs, plan, crossIssues);
 }

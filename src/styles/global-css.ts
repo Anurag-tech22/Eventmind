@@ -76,6 +76,7 @@ body{
   z-index:20;
 }
 .skip:focus{left:.75rem}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 main,header.site{max-width:1040px;margin:0 auto;padding:0 1.25rem}
 header.site{padding-top:2.25rem;padding-bottom:1.25rem}
 main{padding-bottom:3rem}
@@ -118,7 +119,7 @@ form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));
   color:var(--text);
   font:inherit;
 }
-.field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-ring)}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-ring)}
 .field input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
 .hint{color:var(--muted);font-size:.83rem;margin:.35rem 0 0}
 .error{color:var(--bad);font-size:.84rem;font-weight:600;margin:.35rem 0 0}
@@ -205,8 +206,8 @@ tbody tr:hover{background:var(--surface-alt)}
 tfoot th,tfoot td{background:var(--surface-alt);border-top:2px solid var(--border);border-bottom:0;font-weight:700}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.nowrap{white-space:nowrap;font-variant-numeric:tabular-nums}
-.check-cell{width:3.25rem;text-align:center}
-.check-cell input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.check-cell{width:3.5rem;text-align:center}
+.check-cell input{width:24px;height:24px;min-width:24px;min-height:24px;accent-color:var(--accent);cursor:pointer}
 .task-done{text-decoration:line-through;color:var(--muted)}
 @media (prefers-reduced-motion: no-preference){
   .field input,button.primary,button.secondary,button.tool,tbody tr{transition:border-color .15s,background-color .15s,box-shadow .15s,transform .15s,filter .15s}

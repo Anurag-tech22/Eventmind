@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { formatInr, titleCase } from '@/lib/format';
 import type { EventInput } from '@/schemas/event';
-import type { Plan } from '@/schemas/plan';
+import type { Budget, ChecklistTask, Plan, ScheduleItem } from '@/schemas/plan';
 
 interface PlanViewProps {
   readonly plan: Plan;
@@ -13,6 +13,130 @@ interface PlanViewProps {
   readonly concerns?: readonly string[];
 }
 
+function TableCard({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+  return (
+    <div className="card scroll" role="region" aria-label={label} tabIndex={0}>
+      <table>{children}</table>
+    </div>
+  );
+}
+
+function ScheduleTable({ items }: { readonly items: readonly ScheduleItem[] }) {
+  return (
+    <TableCard label="Schedule table">
+      <caption>Schedule</caption>
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">Activity</th>
+          <th scope="col">Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((item) => (
+          <tr key={`${item.start}-${item.end}-${item.kind}-${item.title}`}>
+            <td className="nowrap">
+              {item.start}–{item.end}
+            </td>
+            <td>{item.title}</td>
+            <td>{titleCase(item.kind)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </TableCard>
+  );
+}
+
+function BudgetTable({ budget }: { readonly budget: Budget }) {
+  return (
+    <TableCard label="Budget table">
+      <caption>Budget split</caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col" className="num">
+            Amount
+          </th>
+          <th scope="col" className="num">
+            Share
+          </th>
+          <th scope="col">Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {budget.items.map((item) => (
+          <tr key={item.category}>
+            <th scope="row">{titleCase(item.category)}</th>
+            <td className="num">{formatInr(item.amount)}</td>
+            <td className="num">{((item.amount / budget.total) * 100).toFixed(1)}%</td>
+            <td>{item.note}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td className="num">{formatInr(budget.total)}</td>
+          <td className="num">100%</td>
+          <td />
+        </tr>
+      </tfoot>
+    </TableCard>
+  );
+}
+
+function ChecklistTable({
+  tasks,
+  completed,
+  onToggle,
+}: {
+  readonly tasks: readonly ChecklistTask[];
+  readonly completed: ReadonlySet<string>;
+  readonly onToggle: (key: string) => void;
+}) {
+  return (
+    <TableCard label="Checklist table">
+      <caption>Checklist</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="check-cell">
+            Done
+          </th>
+          <th scope="col">Due</th>
+          <th scope="col">Task</th>
+          <th scope="col">Category</th>
+          <th scope="col">Owner</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tasks.map((task) => {
+          const key = `${task.dueDate}:${task.title}`;
+          const isDone = completed.has(key);
+          return (
+            <tr key={key}>
+              <td className="check-cell">
+                <input
+                  type="checkbox"
+                  checked={isDone}
+                  aria-label={`Mark "${task.title}" complete`}
+                  onChange={() => {
+                    onToggle(key);
+                  }}
+                />
+              </td>
+              <td className="nowrap">{task.dueDate}</td>
+              <td className={isDone ? 'task-done' : undefined}>{task.title}</td>
+              <td>{titleCase(task.category)}</td>
+              <td>{titleCase(task.owner)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </TableCard>
+  );
+}
+
+/** Renders the validated event summary, verification banner, schedule, budget split, and checklist. */
 export function PlanView({ plan, outcome, headingRef, event, concerns = [] }: PlanViewProps) {
   const [completed, setCompleted] = useState<ReadonlySet<string>>(() => new Set());
   const schedule = useMemo(
@@ -37,7 +161,7 @@ export function PlanView({ plan, outcome, headingRef, event, concerns = [] }: Pl
   return (
     <section aria-labelledby="plan-heading">
       <div className="plan-header">
-        <h2 id="plan-heading" ref={headingRef} tabIndex={-1}>
+        <h2 id="plan-heading" ref={headingRef} tabIndex={-1} aria-describedby="plan-outcome">
           Your plan
         </h2>
         <div className="plan-actions">
@@ -60,7 +184,7 @@ export function PlanView({ plan, outcome, headingRef, event, concerns = [] }: Pl
           <li>Budget: {formatInr(event.budget)}</li>
         </ul>
       )}
-      <div className={needsAttention ? 'banner warn' : 'banner'}>
+      <div id="plan-outcome" role="status" className={needsAttention ? 'banner warn' : 'banner'}>
         <p>
           {needsAttention
             ? 'The Devil’s Advocate still has open concerns. Review the items below before relying on this plan.'
@@ -74,104 +198,9 @@ export function PlanView({ plan, outcome, headingRef, event, concerns = [] }: Pl
           </ul>
         )}
       </div>
-      <div className="card scroll" role="region" aria-label="Schedule table" tabIndex={0}>
-        <table>
-          <caption>Schedule</caption>
-          <thead>
-            <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Activity</th>
-              <th scope="col">Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            {schedule.map((item) => (
-              <tr key={`${item.start}-${item.end}-${item.kind}-${item.title}`}>
-                <td className="nowrap">
-                  {item.start}–{item.end}
-                </td>
-                <td>{item.title}</td>
-                <td>{titleCase(item.kind)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="card scroll" role="region" aria-label="Budget table" tabIndex={0}>
-        <table>
-          <caption>Budget split</caption>
-          <thead>
-            <tr>
-              <th scope="col">Category</th>
-              <th scope="col" className="num">
-                Amount
-              </th>
-              <th scope="col" className="num">
-                Share
-              </th>
-              <th scope="col">Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            {plan.budget.items.map((item) => (
-              <tr key={item.category}>
-                <th scope="row">{titleCase(item.category)}</th>
-                <td className="num">{formatInr(item.amount)}</td>
-                <td className="num">{((item.amount / plan.budget.total) * 100).toFixed(1)}%</td>
-                <td>{item.note}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td className="num">{formatInr(plan.budget.total)}</td>
-              <td className="num">100%</td>
-              <td />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <div className="card scroll" role="region" aria-label="Checklist table" tabIndex={0}>
-        <table>
-          <caption>Checklist</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="check-cell">
-                Done
-              </th>
-              <th scope="col">Due</th>
-              <th scope="col">Task</th>
-              <th scope="col">Category</th>
-              <th scope="col">Owner</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tasks.map((task) => {
-              const key = `${task.dueDate}:${task.title}`;
-              const isDone = completed.has(key);
-              return (
-                <tr key={key}>
-                  <td className="check-cell">
-                    <input
-                      type="checkbox"
-                      checked={isDone}
-                      aria-label={`Mark "${task.title}" complete`}
-                      onChange={() => {
-                        toggleTask(key);
-                      }}
-                    />
-                  </td>
-                  <td className="nowrap">{task.dueDate}</td>
-                  <td className={isDone ? 'task-done' : undefined}>{task.title}</td>
-                  <td>{titleCase(task.category)}</td>
-                  <td>{titleCase(task.owner)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ScheduleTable items={schedule} />
+      <BudgetTable budget={plan.budget} />
+      <ChecklistTable tasks={tasks} completed={completed} onToggle={toggleTask} />
     </section>
   );
 }

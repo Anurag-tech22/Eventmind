@@ -1,5 +1,6 @@
 import { PlannerApp } from '@/components/PlannerApp';
 
+/** Renders the primary EventMind planner page shell. */
 export default function HomePage() {
   return (
     <>

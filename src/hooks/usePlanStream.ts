@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { applyEvents, failIfUnfinished, initialPlanState, type PlanState } from '@/lib/plan-state';
 import { parseSseBuffer } from '@/lib/sse';
 import type { EventInput } from '@/schemas/event';
+import type { AgentEvent } from '@/schemas/events';
 
 const errorBodySchema = z.object({ error: z.string() });
 
@@ -14,6 +15,29 @@ async function readErrorMessage(response: Response): Promise<string> {
   return parsed.success ? parsed.data.error : 'The planner could not start. Please try again.';
 }
 
+async function consumeSseStream(
+  body: ReadableStream<Uint8Array>,
+  onEvents: (events: readonly AgentEvent[]) => void,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let chunk = await reader.read();
+  while (!chunk.done) {
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const parsed = parseSseBuffer(buffer);
+    buffer = parsed.rest;
+    if (parsed.events.length > 0) onEvents(parsed.events);
+    chunk = await reader.read();
+  }
+  buffer += decoder.decode();
+  if (buffer.length > 0) {
+    const trailing = parseSseBuffer(buffer);
+    if (trailing.events.length > 0) onEvents(trailing.events);
+  }
+}
+
+/** Streams `/api/plan` SSE events into React state with cooperative cancellation support. */
 export function usePlanStream(): {
   state: PlanState;
   start: (input: EventInput) => Promise<void>;
@@ -55,22 +79,9 @@ export function usePlanStream(): {
         }
         return;
       }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let chunk = await reader.read();
-      while (!chunk.done) {
-        buffer += decoder.decode(chunk.value, { stream: true });
-        const parsed = parseSseBuffer(buffer);
-        buffer = parsed.rest;
-        if (parsed.events.length > 0) setState((prev) => applyEvents(prev, parsed.events));
-        chunk = await reader.read();
-      }
-      buffer += decoder.decode();
-      if (buffer.length > 0) {
-        const trailing = parseSseBuffer(buffer);
-        if (trailing.events.length > 0) setState((prev) => applyEvents(prev, trailing.events));
-      }
+      await consumeSseStream(response.body, (events) => {
+        setState((prev) => applyEvents(prev, events));
+      });
       setState((prev) => failIfUnfinished(prev, 'The planner stopped before finishing.'));
     } catch {
       if (controller.signal.aborted) return;

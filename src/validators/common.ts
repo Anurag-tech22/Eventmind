@@ -1,14 +1,17 @@
 import type { TaskKind } from '@/schemas/plan';
 import type { Issue } from '@/schemas/review';
 
+/** Builds a blocking validation error issue targeting a specific output field. */
 export function errorIssue(field: string, message: string): Issue {
   return { severity: 'error', field, message };
 }
 
+/** Builds a non-blocking advisory warning issue targeting a specific output field. */
 export function warningIssue(field: string, message: string): Issue {
   return { severity: 'warning', field, message };
 }
 
+/** Returns true if any validation issue in the list has `error` severity. */
 export function hasErrors(issues: readonly Issue[]): boolean {
   return issues.some((issue) => issue.severity === 'error');
 }

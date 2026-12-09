@@ -4,6 +4,7 @@ import type { Budget } from '@/schemas/plan';
 import type { Issue } from '@/schemas/review';
 import { errorIssue, warningIssue } from './common';
 
+/** Validates budget line-item sums, uniqueness, contingency bounds (5-10%), and guest ratios. */
 export function validateBudget(budget: Budget, event: EventInput): Issue[] {
   const issues: Issue[] = [];
   const sum = budget.items.reduce((total, item) => total + item.amount, 0);

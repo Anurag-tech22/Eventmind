@@ -9,6 +9,7 @@ interface RateLimiterOptions {
   readonly maxKeys: number;
 }
 
+/** Creates a memory-bounded sliding-window rate limiter that resists active-key eviction floods. */
 export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
   const hits = new Map<string, number[]>();
 

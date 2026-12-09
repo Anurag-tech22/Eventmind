@@ -20,6 +20,7 @@ function toNumber(value: string): number {
   return value.trim() === '' ? Number.NaN : Number(value);
 }
 
+/** Validates and parses form input values against the event schema and local current date. */
 export function validateForm(
   values: FormValues,
   now: Date,

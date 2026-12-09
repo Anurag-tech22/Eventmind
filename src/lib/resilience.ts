@@ -31,27 +31,25 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Executes an async task with a hard timeout and cooperative AbortSignal propagation. */
 export async function withTimeout<T>(
   task: (signal?: AbortSignal) => Promise<T>,
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<T> {
-  if (signal?.aborted === true) throw abortError();
+  if (isAborted(signal)) throw abortError();
   const attemptController = new AbortController();
-  const onParentAbort = (): void => {
-    attemptController.abort();
-  };
-  signal?.addEventListener('abort', onParentAbort, { once: true });
-
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+
   const timeout = new Promise<never>((_, reject) => {
-    const rejectAbort = (): void => {
+    onAbort = (): void => {
       if (timer !== undefined) clearTimeout(timer);
+      attemptController.abort();
       reject(abortError());
     };
-    signal?.addEventListener('abort', rejectAbort, { once: true });
+    signal?.addEventListener('abort', onAbort, { once: true });
     timer = setTimeout(() => {
-      signal?.removeEventListener('abort', rejectAbort);
       attemptController.abort();
       reject(new Error(`Timed out after ${timeoutMs}ms`));
     }, timeoutMs);
@@ -61,7 +59,7 @@ export async function withTimeout<T>(
     return await Promise.race([task(attemptController.signal), timeout]);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
-    signal?.removeEventListener('abort', onParentAbort);
+    if (onAbort !== undefined) signal?.removeEventListener('abort', onAbort);
   }
 }
 

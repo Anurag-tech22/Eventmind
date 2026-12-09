@@ -4,6 +4,7 @@ import type { Schedule } from '@/schemas/plan';
 import type { Issue } from '@/schemas/review';
 import { errorIssue, warningIssue } from './common';
 
+/** Validates event date currency, non-overlapping slots, setup/teardown ordering, and event duration. */
 export function validateSchedule(schedule: Schedule, event: EventInput, now: Date): Issue[] {
   const issues: Issue[] = [];
   if (isPastDate(event.date, now)) {

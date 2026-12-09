@@ -19,7 +19,11 @@ function post(
     new Request('http://localhost/api/plan', {
       method: 'POST',
       body,
-      headers: { 'x-forwarded-for': ip, ...extraHeaders },
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-for': ip,
+        ...extraHeaders,
+      },
     }),
   );
 }
@@ -37,7 +41,16 @@ describe('POST /api/plan', () => {
     expect(events.at(-1)?.type).toBe('done');
   });
 
-  it('validates input and rejects oversized payloads safely', async () => {
+  it('validates content-type, headers, and input boundaries safely', async () => {
+    const wrongType = await POST(
+      new Request('http://localhost/api/plan', {
+        method: 'POST',
+        body: '{}',
+        headers: { 'content-type': 'text/plain', 'x-forwarded-for': '10.99.0.1' },
+      }),
+    );
+    expect(wrongType.status).toBe(415);
+    expect((await post('{}', undefined, { 'content-length': '-1' })).status).toBe(400);
     expect((await post('not json')).status).toBe(400);
     expect((await post(JSON.stringify({ ...EVENT, guests: -1, date: future() }))).status).toBe(400);
     expect((await post(JSON.stringify({ ...EVENT, date: '2020-01-01' }))).status).toBe(400);
@@ -71,10 +84,13 @@ describe('POST /api/plan', () => {
     await cancelRes.body?.cancel();
   });
 
-  it('rate limits a single client', async () => {
+  it('rate limits by rightmost proxy-appended client IP', async () => {
     const body = JSON.stringify({ ...EVENT, guests: 0 });
     const statuses: number[] = [];
-    for (let i = 0; i < 8; i++) statuses.push((await post(body, '203.0.113.9')).status);
+    for (let i = 0; i < 8; i++) {
+      // Spoofing leftmost header IP must not bypass the rightmost proxy-appended IP.
+      statuses.push((await post(body, `198.51.100.${i}, 203.0.113.9`)).status);
+    }
     expect(statuses.at(-1)).toBe(429);
   });
 });

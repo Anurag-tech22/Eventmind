@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { GLOBAL_CSS } from '@/styles/global-css';
 
@@ -10,11 +11,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
-export default function RootLayout({ children }: { readonly children: ReactNode }) {
+export default async function RootLayout({ children }: { readonly children: ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang="en">
       <head>
-        <style>{GLOBAL_CSS}</style>
+        <style nonce={nonce}>{GLOBAL_CSS}</style>
       </head>
       <body>
         <a className="skip" href="#main">

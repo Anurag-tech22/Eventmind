@@ -4,12 +4,14 @@ import type { Checklist } from '@/schemas/plan';
 import type { Issue } from '@/schemas/review';
 import { errorIssue } from './common';
 
+/** Returns the required minimum checklist task count for the given guest headcount. */
 export function minimumTasks(guests: number): number {
   if (guests < 50) return 6;
   if (guests < 200) return 10;
   return 14;
 }
 
+/** Validates checklist task uniqueness, date bounds, minimum count, and headcount-gated tasks. */
 export function validateChecklist(checklist: Checklist, event: EventInput, now: Date): Issue[] {
   const issues: Issue[] = [];
   const titles = new Set<string>();

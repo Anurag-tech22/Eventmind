@@ -7,6 +7,7 @@ import type { EventInput } from '@/schemas/event';
 import { EventForm } from './EventForm';
 import { PlanView } from './PlanView';
 
+/** Coordinates form submission, live SSE status announcements, error focus, and plan display. */
 export function PlannerApp() {
   const { state, start, cancel } = usePlanStream();
   const [lastInput, setLastInput] = useState<EventInput | null>(null);
@@ -29,6 +30,10 @@ export function PlannerApp() {
           void start(input);
         }}
       />
+      <p className="sr-only" role="status" aria-live="polite">
+        {state.status === 'running' ? 'Planning your event…' : ''}
+        {state.status === 'done' ? 'Your event plan is ready.' : ''}
+      </p>
       {state.status === 'error' && state.message !== null && (
         <p ref={errorRef} tabIndex={-1} className="card banner err" role="alert">
           {state.message}
