@@ -10,9 +10,10 @@ interface PlanViewProps {
   readonly outcome: 'approved' | 'needs-attention' | null;
   readonly headingRef: React.RefObject<HTMLHeadingElement | null>;
   readonly event?: EventInput | null;
+  readonly concerns?: readonly string[];
 }
 
-export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
+export function PlanView({ plan, outcome, headingRef, event, concerns = [] }: PlanViewProps) {
   const [completed, setCompleted] = useState<ReadonlySet<string>>(() => new Set());
   const schedule = useMemo(
     () => [...plan.schedule.items].sort((a, b) => a.start.localeCompare(b.start)),
@@ -59,11 +60,20 @@ export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
           <li>Budget: {formatInr(event.budget)}</li>
         </ul>
       )}
-      <p className={needsAttention ? 'banner warn' : 'banner'}>
-        {needsAttention
-          ? 'The Devil’s Advocate still has open concerns. Review the schedule, budget, and checklist before relying on this plan.'
-          : 'Approved by the Devil’s Advocate: all checks passed.'}
-      </p>
+      <div className={needsAttention ? 'banner warn' : 'banner'}>
+        <p>
+          {needsAttention
+            ? 'The Devil’s Advocate still has open concerns. Review the items below before relying on this plan.'
+            : 'Approved by the Devil’s Advocate: all checks passed.'}
+        </p>
+        {needsAttention && concerns.length > 0 && (
+          <ul className="concern-list">
+            {concerns.map((concern) => (
+              <li key={concern}>{concern}</li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="card scroll" role="region" aria-label="Schedule table" tabIndex={0}>
         <table>
           <caption>Schedule</caption>
@@ -77,7 +87,7 @@ export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
           <tbody>
             {schedule.map((item) => (
               <tr key={`${item.start}-${item.end}-${item.kind}-${item.title}`}>
-                <td>
+                <td className="nowrap">
                   {item.start}–{item.end}
                 </td>
                 <td>{item.title}</td>
@@ -152,7 +162,7 @@ export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
                       }}
                     />
                   </td>
-                  <td>{task.dueDate}</td>
+                  <td className="nowrap">{task.dueDate}</td>
                   <td className={isDone ? 'task-done' : undefined}>{task.title}</td>
                   <td>{titleCase(task.category)}</td>
                   <td>{titleCase(task.owner)}</td>

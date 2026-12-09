@@ -86,9 +86,17 @@ describe('PlanView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Print plan' }));
     expect(printMock).toHaveBeenCalledOnce();
   });
-  it('warns when concerns remain', () => {
-    render(<PlanView plan={validPlan()} outcome="needs-attention" headingRef={createRef()} />);
+  it('warns when concerns remain and lists open concern details', () => {
+    render(
+      <PlanView
+        plan={validPlan()}
+        outcome="needs-attention"
+        headingRef={createRef()}
+        concerns={['Contingency must be 5-10% of total']}
+      />,
+    );
     expect(screen.getByText(/open concerns/)).toBeTruthy();
+    expect(screen.getByText('Contingency must be 5-10% of total')).toBeTruthy();
   });
 });
 

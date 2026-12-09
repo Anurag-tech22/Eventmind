@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePlanStream } from '@/hooks/usePlanStream';
+import { openConcerns } from '@/lib/plan-state';
 import type { EventInput } from '@/schemas/event';
 import { EventForm } from './EventForm';
 import { PlanView } from './PlanView';
@@ -11,6 +12,7 @@ export function PlannerApp() {
   const [lastInput, setLastInput] = useState<EventInput | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const errorRef = useRef<HTMLParagraphElement | null>(null);
+  const concerns = openConcerns(state.events);
 
   useEffect(() => {
     if (state.status === 'done') headingRef.current?.focus();
@@ -38,6 +40,7 @@ export function PlannerApp() {
           outcome={state.outcome}
           headingRef={headingRef}
           event={lastInput}
+          concerns={concerns}
         />
       )}
     </>

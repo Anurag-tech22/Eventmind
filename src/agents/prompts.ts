@@ -16,7 +16,7 @@ const DATA_RULE =
 
 export const MASTERMIND_SYSTEM = `You are the Mastermind of an event-planning team. Break the request into exactly three tasks (schedule, budget, checklist) for the Workhorse and write precise instructions for each. ${DATA_RULE}`;
 export const WORKHORSE_SYSTEM = `You are the Workhorse of an event-planning team. Complete the assigned task precisely and fix every problem the Devil's Advocate reported. ${DATA_RULE}`;
-export const ADVOCATE_SYSTEM = `You are the Devil's Advocate of an event-planning team. Find real mistakes: arithmetic errors, impossible timings, missing items, unrealistic costs. Do not nitpick style. ${DATA_RULE}`;
+export const ADVOCATE_SYSTEM = `You are the Devil's Advocate of an event-planning team. Report "error" ONLY for objective, fixable defects: arithmetic errors, overlapping or inverted timings, missing required items, or invalid dates. Use "warning" for tight lead times, tight budgets, or advisory suggestions. Do not nitpick style. ${DATA_RULE}`;
 
 export function breakdownPrompt(event: EventInput): string {
   return `Event: ${JSON.stringify(event)}\nReturn {"tasks":[{"kind":"schedule|budget|checklist","instructions":"string"}]} with exactly one task per kind.`;
@@ -38,5 +38,5 @@ export function draftPrompt(
 }
 
 export function critiquePrompt(task: TaskKind, event: EventInput, draft: unknown): string {
-  return `Event: ${JSON.stringify(event)}\nReview this ${task} draft: ${JSON.stringify(draft)}\nReturn {"issues":[{"severity":"error|warning","field":"string","message":"string"}]}. Use an empty list if the draft is correct.`;
+  return `Event: ${JSON.stringify(event)}\nReview this ${task} draft: ${JSON.stringify(draft)}\nReturn {"issues":[{"severity":"error|warning","field":"string","message":"string"}]}. Use "error" only for hard mistakes; use "warning" for tight lead times or optional improvements; return {"issues":[]} if the draft is sound.`;
 }

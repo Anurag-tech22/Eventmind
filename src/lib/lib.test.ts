@@ -14,7 +14,7 @@ import { loadEnv } from './env';
 import { formatInr, titleCase } from './format';
 import { validateForm } from './form';
 import { parseJsonLoose, parseJsonStrict } from './json';
-import { applyEvents, failIfUnfinished, initialPlanState } from './plan-state';
+import { applyEvents, failIfUnfinished, initialPlanState, openConcerns } from './plan-state';
 import { createRateLimiter } from './rate-limit';
 import { errorMessage, withRetry, withTimeout } from './resilience';
 import { formatSse, parseSseBuffer } from './sse';
@@ -204,5 +204,21 @@ describe('formatting and plan state', () => {
     expect(failIfUnfinished(done, 'lost').status).toBe('done');
     const failed = applyEvents(running, [{ type: 'error', message: 'bad' }]);
     expect(failed).toMatchObject({ status: 'error', message: 'bad' });
+    expect(
+      openConcerns([
+        {
+          type: 'exhausted',
+          task: 'budget',
+          issues: [
+            { severity: 'error', field: 'budget.total', message: 'Total mismatch' },
+            { severity: 'warning', field: 'budget.catering', message: 'Low catering' },
+          ],
+        },
+        {
+          type: 'cross-check',
+          issues: [{ severity: 'error', field: 'checklist.venue', message: 'Missing venue task' }],
+        },
+      ]),
+    ).toEqual(['Total mismatch', 'Missing venue task']);
   });
 });

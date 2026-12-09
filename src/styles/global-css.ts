@@ -43,11 +43,11 @@ export const GLOBAL_CSS = `
     --disabled-bg:#334155;
     --disabled-text:#f1f5f9;
     --bad:#fca5a5;
-    --bad-bg:#450a0a;
+    --bad-bg:rgba(239,68,68,.12);
     --good:#86efac;
-    --good-bg:#052e16;
+    --good-bg:rgba(34,197,94,.11);
     --warn:#fcd34d;
-    --warn-bg:#451a03;
+    --warn-bg:rgba(245,158,11,.12);
     --shadow:0 1px 2px rgba(0,0,0,.35),0 16px 36px -14px rgba(0,0,0,.6);
   }
 }
@@ -168,15 +168,18 @@ button.secondary:hover,button.tool:hover{border-color:var(--accent);background:v
 }
 .banner{
   background:var(--good-bg);
-  border:1.5px solid var(--good);
-  border-left-width:5px;
+  border:1px solid var(--border);
+  border-left:4px solid var(--good);
   border-radius:12px;
-  padding:.75rem 1rem;
+  padding:.8rem 1.05rem;
   margin-bottom:1.15rem;
+  font-size:.93rem;
   font-weight:600;
 }
-.banner.warn{background:var(--warn-bg);border-color:var(--warn)}
-.banner.err{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.banner p{margin:0}
+.banner.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.banner.err{border-left-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.concern-list{margin:.45rem 0 0 1.2rem;padding:0;font-weight:500;font-size:.88rem;color:var(--muted);display:grid;gap:.2rem}
 .scroll{overflow-x:auto;padding:0}
 table{border-collapse:collapse;width:100%;min-width:520px}
 caption{
@@ -201,6 +204,7 @@ tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--surface-alt)}
 tfoot th,tfoot td{background:var(--surface-alt);border-top:2px solid var(--border);border-bottom:0;font-weight:700}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.nowrap{white-space:nowrap;font-variant-numeric:tabular-nums}
 .check-cell{width:3.25rem;text-align:center}
 .check-cell input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
 .task-done{text-decoration:line-through;color:var(--muted)}

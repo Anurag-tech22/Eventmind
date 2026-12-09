@@ -45,3 +45,19 @@ export function applyEvents(state: PlanState, events: readonly AgentEvent[]): Pl
 export function failIfUnfinished(state: PlanState, message: string): PlanState {
   return state.status === 'running' ? { ...state, status: 'error', message } : state;
 }
+
+/** Collects unique unresolved error messages from exhausted tasks and the final cross-check. */
+export function openConcerns(events: readonly AgentEvent[]): string[] {
+  const seen = new Set<string>();
+  const addErrors = (issues: readonly { severity: string; message: string }[]): void => {
+    for (const issue of issues) {
+      if (issue.severity === 'error') seen.add(issue.message);
+    }
+  };
+  for (const event of events) {
+    if (event.type === 'exhausted') addErrors(event.issues);
+  }
+  const lastCrossCheck = [...events].reverse().find((event) => event.type === 'cross-check');
+  if (lastCrossCheck?.type === 'cross-check') addErrors(lastCrossCheck.issues);
+  return [...seen].slice(0, 4);
+}
