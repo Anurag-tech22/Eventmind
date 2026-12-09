@@ -153,7 +153,9 @@ button.secondary,button.tool{
 button.secondary{min-height:48px}
 button.tool{font-size:.88rem}
 button.secondary:hover,button.tool:hover{border-color:var(--accent);background:var(--surface-alt)}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+main:focus{outline:none}
+main:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 .plan-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin:.25rem 0 .9rem}
 .plan-header h2{margin:0;font-size:1.45rem}
 .plan-actions{display:flex;flex-wrap:wrap;gap:.55rem}
@@ -212,6 +214,10 @@ td.nowrap{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: no-preference){
   .field input,button.primary,button.secondary,button.tool,tbody tr{transition:border-color .15s,background-color .15s,box-shadow .15s,transform .15s,filter .15s}
   button.primary:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+}
+@media (forced-colors: active){
+  button.primary,button.secondary,button.tool,.card,.banner,.summary li{border:1px solid ButtonText;forced-color-adjust:auto}
+  :focus-visible{outline:3px solid Highlight}
 }
 @media print{
   body{background:#ffffff;color:#000000}

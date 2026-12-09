@@ -22,19 +22,20 @@ async function consumeSseStream(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
-  let chunk = await reader.read();
-  while (!chunk.done) {
-    buffer += decoder.decode(chunk.value, { stream: true });
+
+  const drain = (chunkText: string): void => {
+    buffer += chunkText;
     const parsed = parseSseBuffer(buffer);
     buffer = parsed.rest;
     if (parsed.events.length > 0) onEvents(parsed.events);
+  };
+
+  let chunk = await reader.read();
+  while (!chunk.done) {
+    drain(decoder.decode(chunk.value, { stream: true }));
     chunk = await reader.read();
   }
-  buffer += decoder.decode();
-  if (buffer.length > 0) {
-    const trailing = parseSseBuffer(buffer);
-    if (trailing.events.length > 0) onEvents(trailing.events);
-  }
+  drain(decoder.decode());
 }
 
 /** Streams `/api/plan` SSE events into React state with cooperative cancellation support. */

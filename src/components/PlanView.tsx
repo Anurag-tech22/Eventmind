@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { formatInr, titleCase } from '@/lib/format';
 import type { EventInput } from '@/schemas/event';
 import type { Budget, ChecklistTask, Plan, ScheduleItem } from '@/schemas/plan';
@@ -8,12 +8,18 @@ import type { Budget, ChecklistTask, Plan, ScheduleItem } from '@/schemas/plan';
 interface PlanViewProps {
   readonly plan: Plan;
   readonly outcome: 'approved' | 'needs-attention' | null;
-  readonly headingRef: React.RefObject<HTMLHeadingElement | null>;
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
   readonly event?: EventInput | null;
   readonly concerns?: readonly string[];
 }
 
-function TableCard({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+function TableCard({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: ReactNode;
+}): ReactElement {
   return (
     <div className="card scroll" role="region" aria-label={label} tabIndex={0}>
       <table>{children}</table>
@@ -21,7 +27,7 @@ function TableCard({ label, children }: { readonly label: string; readonly child
   );
 }
 
-function ScheduleTable({ items }: { readonly items: readonly ScheduleItem[] }) {
+function ScheduleTable({ items }: { readonly items: readonly ScheduleItem[] }): ReactElement {
   return (
     <TableCard label="Schedule table">
       <caption>Schedule</caption>
@@ -47,7 +53,7 @@ function ScheduleTable({ items }: { readonly items: readonly ScheduleItem[] }) {
   );
 }
 
-function BudgetTable({ budget }: { readonly budget: Budget }) {
+function BudgetTable({ budget }: { readonly budget: Budget }): ReactElement {
   return (
     <TableCard label="Budget table">
       <caption>Budget split</caption>
@@ -93,7 +99,7 @@ function ChecklistTable({
   readonly tasks: readonly ChecklistTask[];
   readonly completed: ReadonlySet<string>;
   readonly onToggle: (key: string) => void;
-}) {
+}): ReactElement {
   return (
     <TableCard label="Checklist table">
       <caption>Checklist</caption>
@@ -137,7 +143,13 @@ function ChecklistTable({
 }
 
 /** Renders the validated event summary, verification banner, schedule, budget split, and checklist. */
-export function PlanView({ plan, outcome, headingRef, event, concerns = [] }: PlanViewProps) {
+export function PlanView({
+  plan,
+  outcome,
+  headingRef,
+  event,
+  concerns = [],
+}: PlanViewProps): ReactElement {
   const [completed, setCompleted] = useState<ReadonlySet<string>>(() => new Set());
   const schedule = useMemo(
     () => [...plan.schedule.items].sort((a, b) => a.start.localeCompare(b.start)),

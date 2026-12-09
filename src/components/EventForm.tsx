@@ -1,6 +1,13 @@
 'use client';
 
-import { useId, useState, type ChangeEvent, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useId,
+  useState,
+  type ChangeEvent,
+  type ReactElement,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import {
   FIELD_ORDER,
   validateForm,
@@ -9,6 +16,22 @@ import {
   type FormValues,
 } from '@/lib/form';
 import { LIMITS, type EventInput } from '@/schemas/event';
+
+const INITIAL_VALUES: FormValues = {
+  eventType: 'Annual Day',
+  date: '',
+  budget: '200000',
+  guests: '120',
+};
+
+function omitError(prev: FormErrors, target: FieldName): FormErrors {
+  if (prev[target] === undefined) return prev;
+  const next: FormErrors = {};
+  for (const field of FIELD_ORDER) {
+    if (field !== target && prev[field] !== undefined) next[field] = prev[field];
+  }
+  return next;
+}
 
 interface EventFormProps {
   readonly disabled: boolean;
@@ -25,7 +48,7 @@ interface FieldProps {
   readonly children: (describedBy: string) => ReactNode;
 }
 
-function Field({ id, label, hint, error, children }: FieldProps) {
+function Field({ id, label, hint, error, children }: FieldProps): ReactElement {
   const describedBy = `${id}-hint${error === undefined ? '' : ` ${id}-error`}`;
   return (
     <div className="field">
@@ -43,14 +66,10 @@ function Field({ id, label, hint, error, children }: FieldProps) {
   );
 }
 
-export function EventForm({ disabled, onSubmit, onCancel, now }: EventFormProps) {
+/** Accessible event specification form with client-side validation and error focus management. */
+export function EventForm({ disabled, onSubmit, onCancel, now }: EventFormProps): ReactElement {
   const baseId = useId();
-  const [values, setValues] = useState<FormValues>({
-    eventType: 'Annual Day',
-    date: '',
-    budget: '200000',
-    guests: '120',
-  });
+  const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
 
   const idOf = (name: FieldName): string => `${baseId}-${name}`;
@@ -63,14 +82,7 @@ export function EventForm({ disabled, onSubmit, onCancel, now }: EventFormProps)
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
       const nextValue = event.currentTarget.value;
       setValues((prev) => ({ ...prev, [name]: nextValue }));
-      setErrors((prev) => {
-        if (prev[name] === undefined) return prev;
-        const next: FormErrors = {};
-        for (const field of FIELD_ORDER) {
-          if (field !== name && prev[field] !== undefined) next[field] = prev[field];
-        }
-        return next;
-      });
+      setErrors((prev) => omitError(prev, name));
     },
   });
 

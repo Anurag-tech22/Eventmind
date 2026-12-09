@@ -1,12 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp } from './lib/csp';
 
-const isDev = process.env.NODE_ENV !== 'production';
+const NONCE_BYTES = 16;
 
-/** Generates a per-request CSP nonce so production pages require no unsafe-inline scripts or styles. */
+function generateNonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
+  return btoa(String.fromCharCode(...bytes));
+}
+
+/** Generates a per-request cryptographic CSP nonce so production pages require no unsafe-inline scripts or styles. */
 export function middleware(request: NextRequest): NextResponse {
-  const nonce = btoa(crypto.randomUUID());
-  const csp = buildCsp({ isDev, nonce });
+  const nonce = generateNonce();
+  const csp = buildCsp({ isDev: process.env.NODE_ENV === 'development', nonce });
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
@@ -17,6 +22,7 @@ export function middleware(request: NextRequest): NextResponse {
   return response;
 }
 
+/** Route matcher applying dynamic CSP nonces to HTML page requests while skipping static assets and API routes. */
 export const config = {
   matcher: [
     {

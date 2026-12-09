@@ -46,10 +46,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('shows accessible validation errors and passes axe WCAG 2.2 AA audit', async ({ page }) => {
+test('supports keyboard skip navigation, accessible validation errors, and strict CSP on 404', async ({
+  page,
+}) => {
   await page.goto('/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+
   await page.getByRole('button', { name: 'Plan my event' }).click();
   await expect(page.getByRole('alert').filter({ hasText: /Please fix/ })).toBeVisible();
   const invalidAxe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(invalidAxe.violations).toEqual([]);
+
+  const missing = await page.goto('/nonexistent-route-check');
+  expect(missing?.status()).toBe(404);
+  expect(missing?.headers()['content-security-policy'] ?? '').not.toContain("'unsafe-inline'");
 });

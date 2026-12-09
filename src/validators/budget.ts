@@ -4,6 +4,11 @@ import type { Budget } from '@/schemas/plan';
 import type { Issue } from '@/schemas/review';
 import { errorIssue, warningIssue } from './common';
 
+const MIN_CONTINGENCY_PERCENT = 5;
+const MAX_CONTINGENCY_PERCENT = 10;
+const MIN_BUDGET_PER_GUEST_INR = 150;
+const MIN_CATERING_PER_GUEST_INR = 100;
+
 /** Validates budget line-item sums, uniqueness, contingency bounds (5-10%), and guest ratios. */
 export function validateBudget(budget: Budget, event: EventInput): Issue[] {
   const issues: Issue[] = [];
@@ -43,25 +48,33 @@ export function validateBudget(budget: Budget, event: EventInput): Issue[] {
   if (contingency === undefined) {
     issues.push(errorIssue('budget.contingency', 'Add a contingency line of 5-10% of the total.'));
   } else if (
-    contingency.amount * 100 < budget.total * 5 ||
-    contingency.amount * 100 > budget.total * 10
+    contingency.amount * 100 < budget.total * MIN_CONTINGENCY_PERCENT ||
+    contingency.amount * 100 > budget.total * MAX_CONTINGENCY_PERCENT
   ) {
     issues.push(
       errorIssue(
         'budget.contingency',
-        `Contingency ${contingency.amount} must be between 5% and 10% of the total ${budget.total}.`,
+        `Contingency ${contingency.amount} must be between ${MIN_CONTINGENCY_PERCENT}% and ${MAX_CONTINGENCY_PERCENT}% of the total ${budget.total}.`,
       ),
     );
   }
 
-  if (budget.total / event.guests < 150) {
+  if (budget.total / event.guests < MIN_BUDGET_PER_GUEST_INR) {
     issues.push(
-      warningIssue('budget.total', 'Budget is under ₹150 per guest; expect to cut scope.'),
+      warningIssue(
+        'budget.total',
+        `Budget is under ₹${MIN_BUDGET_PER_GUEST_INR} per guest; expect to cut scope.`,
+      ),
     );
   }
   const catering = budget.items.find((item) => item.category === 'catering');
-  if (catering !== undefined && catering.amount / event.guests < 100) {
-    issues.push(warningIssue('budget.catering', 'Catering is under ₹100 per guest.'));
+  if (catering !== undefined && catering.amount / event.guests < MIN_CATERING_PER_GUEST_INR) {
+    issues.push(
+      warningIssue(
+        'budget.catering',
+        `Catering is under ₹${MIN_CATERING_PER_GUEST_INR} per guest.`,
+      ),
+    );
   }
   return issues;
 }

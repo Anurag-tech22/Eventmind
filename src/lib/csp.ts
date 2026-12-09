@@ -1,9 +1,11 @@
+/** Options used when constructing a route's Content-Security-Policy header. */
 export interface CspOptions {
   readonly isDev: boolean;
   readonly nonce?: string;
   readonly styleHash?: string;
 }
 
+/** Key/value header tuple returned for Next.js and middleware configuration. */
 export interface HeaderEntry {
   readonly key: string;
   readonly value: string;
@@ -13,12 +15,12 @@ export interface HeaderEntry {
 export function buildCsp({ isDev, nonce, styleHash }: CspOptions): string {
   const scriptDirectives = ["'self'"];
   if (nonce !== undefined) scriptDirectives.push(`'nonce-${nonce}'`, "'strict-dynamic'");
-  else scriptDirectives.push("'unsafe-inline'");
-  if (isDev) scriptDirectives.push("'unsafe-eval'");
+  if (isDev) scriptDirectives.push("'unsafe-inline'", "'unsafe-eval'");
 
   const styleDirectives = ["'self'"];
-  if (isDev) styleDirectives.push("'unsafe-inline'");
-  else {
+  if (isDev) {
+    styleDirectives.push("'unsafe-inline'");
+  } else {
     if (nonce !== undefined) styleDirectives.push(`'nonce-${nonce}'`);
     if (styleHash !== undefined) styleDirectives.push(`'sha256-${styleHash}'`);
   }

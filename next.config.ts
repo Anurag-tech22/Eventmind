@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 import { buildCsp, securityHeaders } from './src/lib/csp';
 import { GLOBAL_CSS } from './src/styles/global-css';
 
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV === 'development';
 const styleHash = createHash('sha256').update(GLOBAL_CSS).digest('base64');
 const fallbackCsp = buildCsp({ isDev, styleHash });
 

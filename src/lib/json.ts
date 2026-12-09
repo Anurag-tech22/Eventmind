@@ -22,6 +22,7 @@ export function parseJsonLoose(text: string): Result<unknown> {
   return direct;
 }
 
+/** Strictly parses a JSON string without stripping fences or surrounding prose. */
 export function parseJsonStrict(text: string): Result<unknown> {
   return tryParse(text);
 }

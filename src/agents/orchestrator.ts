@@ -11,8 +11,10 @@ import { runMastermind } from './mastermind';
 import type { AgentDeps, TaggedOutput } from './types';
 import { runWorkhorse } from './workhorse';
 
+/** Default number of Devil's Advocate revision rounds allowed per task. */
 export const DEFAULT_MAX_REVISIONS = 3;
 
+/** Configuration options accepted by the event-planning multi-agent orchestrator. */
 export interface OrchestratorOptions {
   readonly provider: LlmProvider;
   readonly now: () => Date;
@@ -103,6 +105,17 @@ function fatalMessage(run: TaskRun): string | null {
   return run.output === null ? 'The Workhorse could not produce a valid draft.' : null;
 }
 
+function bindParentAbort(controller: AbortController, parentSignal?: AbortSignal): () => void {
+  const onParentAbort = (): void => {
+    controller.abort();
+  };
+  if (parentSignal?.aborted === true) controller.abort();
+  else parentSignal?.addEventListener('abort', onParentAbort, { once: true });
+  return () => {
+    parentSignal?.removeEventListener('abort', onParentAbort);
+  };
+}
+
 /** Runs independent task generators concurrently and yields their events as they arrive. */
 async function* runTaskGroup(
   tasks: readonly Assignment[],
@@ -110,11 +123,7 @@ async function* runTaskGroup(
   parentSignal?: AbortSignal,
 ): AsyncGenerator<AgentEvent, ReadonlyMap<TaskKind, TaskRun>> {
   const controller = new AbortController();
-  const onParentAbort = (): void => {
-    controller.abort();
-  };
-  if (parentSignal?.aborted === true) controller.abort();
-  else parentSignal?.addEventListener('abort', onParentAbort, { once: true });
+  const unbindAbort = bindParentAbort(controller, parentSignal);
 
   const queue: AgentEvent[] = [];
   let notify: (() => void) | null = null;
@@ -161,7 +170,7 @@ async function* runTaskGroup(
   } finally {
     controller.abort();
     await settled.catch(() => undefined);
-    parentSignal?.removeEventListener('abort', onParentAbort);
+    unbindAbort();
   }
 
   return results;
@@ -231,6 +240,28 @@ async function* runCrossCheckRepair(
   return assemble(runs) ?? baseline;
 }
 
+function createBaseDeps(options: OrchestratorOptions): AgentDeps {
+  return {
+    provider: options.provider,
+    now: options.now,
+    retry: options.retry ?? DEFAULT_RETRY,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+  };
+}
+
+function findFatalRunFailure(
+  tasks: readonly Assignment[],
+  runs: ReadonlyMap<TaskKind, TaskRun>,
+): string | null {
+  for (const assignment of tasks) {
+    const run = runs.get(assignment.kind);
+    const failure =
+      run === undefined ? 'The Workhorse could not produce a valid draft.' : fatalMessage(run);
+    if (failure !== null) return failure;
+  }
+  return null;
+}
+
 /**
  * Pure async generator: yields typed events, performs no I/O except via the provider.
  * Mastermind assigns -> Workhorse + Devil's Advocate run concurrently per task -> cross-check.
@@ -239,12 +270,7 @@ export async function* planEvent(
   event: EventInput,
   options: OrchestratorOptions,
 ): AsyncGenerator<AgentEvent> {
-  const baseDeps: AgentDeps = {
-    provider: options.provider,
-    now: options.now,
-    retry: options.retry ?? DEFAULT_RETRY,
-    ...(options.signal === undefined ? {} : { signal: options.signal }),
-  };
+  const baseDeps = createBaseDeps(options);
   const maxRevisions = options.maxRevisions ?? DEFAULT_MAX_REVISIONS;
 
   const tasks = await runMastermind(baseDeps, event);
@@ -262,14 +288,10 @@ export async function* planEvent(
   );
 
   const runs = new Map<TaskKind, TaskRun>(initialRuns);
-  for (const assignment of tasks) {
-    const run = runs.get(assignment.kind);
-    const failure =
-      run === undefined ? 'The Workhorse could not produce a valid draft.' : fatalMessage(run);
-    if (failure !== null) {
-      yield { type: 'error', message: failure };
-      return;
-    }
+  const failure = findFatalRunFailure(tasks, runs);
+  if (failure !== null) {
+    yield { type: 'error', message: failure };
+    return;
   }
 
   let plan = assemble(runs);

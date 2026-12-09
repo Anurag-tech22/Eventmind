@@ -9,6 +9,7 @@ export interface GenerativeModelLike {
   ): Promise<{ response: { text(): string } }>;
 }
 
+/** Adapts a Gemini generative model to the uniform `LlmProvider` interface. */
 export function createGeminiProvider(model: GenerativeModelLike): LlmProvider {
   return {
     name: 'gemini',

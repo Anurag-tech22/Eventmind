@@ -8,54 +8,70 @@ import { formatSse } from '@/lib/sse';
 import type { LlmProvider } from '@/llm/provider';
 import { planRequestSchema, type EventInput } from '@/schemas/event';
 
+/** Forces Node.js runtime execution for streaming SSE and Gemini SDK calls. */
 export const runtime = 'nodejs';
+/** Disables Next.js static caching on the streaming planning endpoint. */
 export const dynamic = 'force-dynamic';
+/** Allows up to 60 seconds for multi-agent draft and review loops. */
 export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 2_048;
-const limiter = createRateLimiter({ limit: 6, windowMs: 60_000, maxKeys: 5_000 });
-const globalLimiter = createRateLimiter({ limit: 60, windowMs: 60_000, maxKeys: 1 });
+const MAX_KEY_LENGTH = 64;
+const RATE_LIMIT_PER_MINUTE = 6;
+const GLOBAL_LIMIT_PER_MINUTE = 60;
+const RATE_WINDOW_MS = 60_000;
+const MAX_TRACKED_KEYS = 5_000;
+const RETRY_AFTER_SECONDS = '60';
+const BODY_TOO_LARGE_ERROR = { ok: false, status: 413, message: 'Request is too large.' } as const;
+
+const limiter = createRateLimiter({
+  limit: RATE_LIMIT_PER_MINUTE,
+  windowMs: RATE_WINDOW_MS,
+  maxKeys: MAX_TRACKED_KEYS,
+});
+const globalLimiter = createRateLimiter({
+  limit: GLOBAL_LIMIT_PER_MINUTE,
+  windowMs: RATE_WINDOW_MS,
+  maxKeys: 1,
+});
+
+const IP_TOKEN = /^[a-fA-F0-9:.]+$/;
+
+function normalizeIp(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  if (trimmed === undefined || trimmed === '' || !IP_TOKEN.test(trimmed)) return null;
+  return trimmed.slice(0, MAX_KEY_LENGTH);
+}
 
 function clientKey(request: Request): string {
-  const candidate =
-    request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ??
-    request.headers.get('cf-connecting-ip')?.trim() ??
-    request.headers.get('x-real-ip')?.trim() ??
-    // Use rightmost proxy-appended IP when behind reverse proxies such as Cloud Run.
-    request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
-  return candidate !== undefined && candidate !== '' ? candidate.slice(0, 64) : 'anonymous';
+  const vercelIp =
+    process.env.VERCEL === '1'
+      ? normalizeIp(request.headers.get('x-vercel-forwarded-for')?.split(',')[0])
+      : null;
+  // Prefer the rightmost proxy-appended hop on X-Forwarded-For to prevent client IP spoofing.
+  const forwardedIp = normalizeIp(request.headers.get('x-forwarded-for')?.split(',').at(-1));
+  const realIp =
+    request.headers.get('x-forwarded-for') === null
+      ? normalizeIp(request.headers.get('x-real-ip') ?? undefined)
+      : null;
+  return vercelIp ?? forwardedIp ?? realIp ?? 'anonymous';
 }
 
 function jsonError(status: number, error: string, headers: Record<string, string> = {}): Response {
-  return Response.json({ error }, { status, headers });
+  return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 }
 
 function hasJsonContentType(request: Request): boolean {
-  const header = request.headers.get('content-type');
-  return header?.toLowerCase().includes('application/json') ?? false;
+  const mediaType = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+  return mediaType === 'application/json';
 }
 
-async function readBodyLimited(
-  request: Request,
-): Promise<{ ok: true; text: string } | { ok: false; status: number; message: string }> {
-  const contentLength = request.headers.get('content-length');
-  if (contentLength !== null) {
-    if (!/^\d+$/.test(contentLength)) {
-      return { ok: false, status: 400, message: 'Invalid Content-Length header.' };
-    }
-    if (Number(contentLength) > MAX_BODY_BYTES) {
-      return { ok: false, status: 413, message: 'Request is too large.' };
-    }
-  }
+type BodyReadResult =
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly status: number; readonly message: string };
 
-  if (request.body === null) {
-    const text = await request.text();
-    return Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES
-      ? { ok: false, status: 413, message: 'Request is too large.' }
-      : { ok: true, text };
-  }
-
-  const reader = request.body.getReader();
+async function readStreamLimited(body: ReadableStream<Uint8Array>): Promise<BodyReadResult> {
+  const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
 
@@ -64,8 +80,8 @@ async function readBodyLimited(
     if (done) break;
     totalBytes += value.byteLength;
     if (totalBytes > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return { ok: false, status: 413, message: 'Request is too large.' };
+      await reader.cancel().catch(() => undefined);
+      return BODY_TOO_LARGE_ERROR;
     }
     chunks.push(value);
   }
@@ -76,7 +92,30 @@ async function readBodyLimited(
     combined.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return { ok: true, text: new TextDecoder().decode(combined) };
+  try {
+    return { ok: true, text: new TextDecoder('utf-8', { fatal: true }).decode(combined) };
+  } catch {
+    return { ok: false, status: 400, message: 'Request body must be valid UTF-8.' };
+  }
+}
+
+async function readBodyLimited(request: Request): Promise<BodyReadResult> {
+  const contentLength = request.headers.get('content-length');
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) {
+      return { ok: false, status: 400, message: 'Invalid Content-Length header.' };
+    }
+    if (Number(contentLength) > MAX_BODY_BYTES) return BODY_TOO_LARGE_ERROR;
+  }
+
+  if (request.body === null) {
+    const text = await request.text();
+    return Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES
+      ? BODY_TOO_LARGE_ERROR
+      : { ok: true, text };
+  }
+
+  return readStreamLimited(request.body);
 }
 
 type ValidatedPlanRequest =
@@ -169,7 +208,7 @@ function createPlannerStream(
 export async function POST(request: Request): Promise<Response> {
   if (!limiter.check(clientKey(request)) || !globalLimiter.check('global')) {
     return jsonError(429, 'Too many requests. Please wait a minute and try again.', {
-      'Retry-After': '60',
+      'Retry-After': RETRY_AFTER_SECONDS,
     });
   }
 

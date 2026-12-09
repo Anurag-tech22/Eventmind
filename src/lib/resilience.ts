@@ -1,13 +1,16 @@
 import { err, ok, type Result } from './result';
 
+/** Options governing exponential-backoff retries and per-attempt timeouts. */
 export interface RetryOptions {
   readonly retries: number;
   readonly baseDelayMs: number;
   readonly timeoutMs: number;
 }
 
+/** Default retry and timeout configuration applied to all LLM calls. */
 export const DEFAULT_RETRY: RetryOptions = { retries: 2, baseDelayMs: 400, timeoutMs: 30_000 };
 
+/** Extracts a safe human-readable error message from an unknown thrown value. */
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
@@ -67,6 +70,7 @@ function isAborted(signal?: AbortSignal): boolean {
   return signal?.aborted === true;
 }
 
+/** Retries an async task with exponential backoff and per-attempt timeouts. */
 export async function withRetry<T>(
   task: (signal?: AbortSignal) => Promise<T>,
   options: RetryOptions,

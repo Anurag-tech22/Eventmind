@@ -1,6 +1,9 @@
 import type { AgentEvent } from '@/schemas/events';
 import type { Plan } from '@/schemas/plan';
 
+const MAX_OPEN_CONCERNS = 4;
+
+/** Client-side UI state synchronized with the `/api/plan` SSE event stream. */
 export interface PlanState {
   readonly status: 'idle' | 'running' | 'done' | 'error';
   readonly events: readonly AgentEvent[];
@@ -10,6 +13,7 @@ export interface PlanState {
   readonly message: string | null;
 }
 
+/** Initial idle planner state before a user submits a request. */
 export const initialPlanState: PlanState = {
   status: 'idle',
   events: [],
@@ -38,10 +42,12 @@ function applyEvent(state: PlanState, event: AgentEvent): PlanState {
   }
 }
 
+/** Applies a batch of streamed `AgentEvent` updates to the current planner state. */
 export function applyEvents(state: PlanState, events: readonly AgentEvent[]): PlanState {
   return events.reduce(applyEvent, state);
 }
 
+/** Transitions an active `running` plan state to `error` when interrupted or closed early. */
 export function failIfUnfinished(state: PlanState, message: string): PlanState {
   return state.status === 'running' ? { ...state, status: 'error', message } : state;
 }
@@ -59,5 +65,5 @@ export function openConcerns(events: readonly AgentEvent[]): string[] {
   }
   const lastCrossCheck = [...events].reverse().find((event) => event.type === 'cross-check');
   if (lastCrossCheck?.type === 'cross-check') addErrors(lastCrossCheck.issues);
-  return [...seen].slice(0, 4);
+  return [...seen].slice(0, MAX_OPEN_CONCERNS);
 }

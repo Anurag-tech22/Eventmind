@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { usePlanStream } from '@/hooks/usePlanStream';
 import { openConcerns } from '@/lib/plan-state';
 import type { EventInput } from '@/schemas/event';
@@ -8,7 +8,7 @@ import { EventForm } from './EventForm';
 import { PlanView } from './PlanView';
 
 /** Coordinates form submission, live SSE status announcements, error focus, and plan display. */
-export function PlannerApp() {
+export function PlannerApp(): ReactElement {
   const { state, start, cancel } = usePlanStream();
   const [lastInput, setLastInput] = useState<EventInput | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -30,7 +30,7 @@ export function PlannerApp() {
           void start(input);
         }}
       />
-      <p className="sr-only" role="status" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {state.status === 'running' ? 'Planning your event…' : ''}
         {state.status === 'done' ? 'Your event plan is ready.' : ''}
       </p>

@@ -51,6 +51,7 @@ describe('POST /api/plan', () => {
     );
     expect(wrongType.status).toBe(415);
     expect((await post('{}', undefined, { 'content-length': '-1' })).status).toBe(400);
+    expect((await post(new Uint8Array([0xff, 0xfe]))).status).toBe(400);
     expect((await post('not json')).status).toBe(400);
     expect((await post(JSON.stringify({ ...EVENT, guests: -1, date: future() }))).status).toBe(400);
     expect((await post(JSON.stringify({ ...EVENT, date: '2020-01-01' }))).status).toBe(400);
@@ -84,12 +85,19 @@ describe('POST /api/plan', () => {
     await cancelRes.body?.cancel();
   });
 
-  it('rate limits by rightmost proxy-appended client IP', async () => {
+  it('rate limits by rightmost proxy-appended IP and ignores spoofed forwarding headers', async () => {
     const body = JSON.stringify({ ...EVENT, guests: 0 });
     const statuses: number[] = [];
     for (let i = 0; i < 8; i++) {
-      // Spoofing leftmost header IP must not bypass the rightmost proxy-appended IP.
-      statuses.push((await post(body, `198.51.100.${i}, 203.0.113.9`)).status);
+      // Spoofing leftmost x-forwarded-for or alternative forwarding headers must not bypass rate limits.
+      statuses.push(
+        (
+          await post(body, `198.51.100.${i}, 203.0.113.9`, {
+            'x-vercel-forwarded-for': `192.0.2.${i}`,
+            'x-real-ip': `198.18.0.${i}`,
+          })
+        ).status,
+      );
     }
     expect(statuses.at(-1)).toBe(429);
   });

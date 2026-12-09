@@ -22,25 +22,29 @@ function describeZodError(error: z.ZodError): string {
   return `Output did not match the required shape (${details.join('; ')}).`;
 }
 
+function parseWith<T>(
+  schema: z.ZodType<T>,
+  raw: unknown,
+  wrap: (output: T) => TaggedOutput,
+): Result<TaggedOutput, WorkhorseFailure> {
+  const parsed = schema.safeParse(raw);
+  return parsed.success
+    ? ok(wrap(parsed.data))
+    : err({ fatal: false, message: describeZodError(parsed.error) });
+}
+
 function parseOutput(kind: TaskKind, raw: unknown): Result<TaggedOutput, WorkhorseFailure> {
-  const fail = (error: z.ZodError): Result<never, WorkhorseFailure> =>
-    err({ fatal: false, message: describeZodError(error) });
   switch (kind) {
-    case 'schedule': {
-      const parsed = scheduleSchema.safeParse(raw);
-      return parsed.success ? ok({ kind, output: parsed.data }) : fail(parsed.error);
-    }
-    case 'budget': {
-      const parsed = budgetSchema.safeParse(raw);
-      return parsed.success ? ok({ kind, output: parsed.data }) : fail(parsed.error);
-    }
-    case 'checklist': {
-      const parsed = checklistSchema.safeParse(raw);
-      return parsed.success ? ok({ kind, output: parsed.data }) : fail(parsed.error);
-    }
+    case 'schedule':
+      return parseWith(scheduleSchema, raw, (output) => ({ kind: 'schedule', output }));
+    case 'budget':
+      return parseWith(budgetSchema, raw, (output) => ({ kind: 'budget', output }));
+    case 'checklist':
+      return parseWith(checklistSchema, raw, (output) => ({ kind: 'checklist', output }));
   }
 }
 
+/** Drafts or revises a single task deliverable and validates its JSON structure against Zod schemas. */
 export async function runWorkhorse(
   deps: AgentDeps,
   assignment: Assignment,

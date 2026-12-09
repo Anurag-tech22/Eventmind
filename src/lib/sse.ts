@@ -1,6 +1,7 @@
 import { agentEventSchema, type AgentEvent } from '@/schemas/events';
 import { parseJsonStrict } from './json';
 
+/** Serializes an `AgentEvent` into a single Server-Sent Events frame. */
 export function formatSse(event: AgentEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
 }

@@ -1,7 +1,8 @@
+import type { ReactElement } from 'react';
 import { PlannerApp } from '@/components/PlannerApp';
 
 /** Renders the primary EventMind planner page shell. */
-export default function HomePage() {
+export default function HomePage(): ReactElement {
   return (
     <>
       <header className="site">
@@ -11,7 +12,7 @@ export default function HomePage() {
           and a Devil’s Advocate sends back every mistake it finds.
         </p>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <PlannerApp />
       </main>
     </>

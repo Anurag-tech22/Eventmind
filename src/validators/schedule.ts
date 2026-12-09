@@ -4,6 +4,8 @@ import type { Schedule } from '@/schemas/plan';
 import type { Issue } from '@/schemas/review';
 import { errorIssue, warningIssue } from './common';
 
+const MIN_EVENT_DURATION_MINUTES = 60;
+
 /** Validates event date currency, non-overlapping slots, setup/teardown ordering, and event duration. */
 export function validateSchedule(schedule: Schedule, event: EventInput, now: Date): Issue[] {
   const issues: Issue[] = [];
@@ -60,7 +62,7 @@ export function validateSchedule(schedule: Schedule, event: EventInput, now: Dat
       issues.push(errorIssue(slot.field, 'Teardown must start after the event ends.'));
     }
   }
-  if (lastEnd - firstStart < 60) {
+  if (lastEnd - firstStart < MIN_EVENT_DURATION_MINUTES) {
     issues.push(warningIssue('schedule.items', 'The event runs for less than an hour.'));
   }
   return issues;

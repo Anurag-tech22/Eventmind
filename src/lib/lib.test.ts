@@ -235,6 +235,8 @@ describe('csp and middleware', () => {
 
     const prodHash = buildCsp({ isDev: false, styleHash: 'hashval' });
     expect(prodHash).toContain("style-src 'self' 'sha256-hashval'");
+    expect(prodHash).not.toContain('unsafe-inline');
+    expect(prodHash).not.toContain('unsafe-eval');
 
     const dev = buildCsp({ isDev: true });
     expect(dev).toContain("'unsafe-eval'");
@@ -244,10 +246,16 @@ describe('csp and middleware', () => {
     expect(headers.find((h) => h.key === 'X-Permitted-Cross-Domain-Policies')?.value).toBe('none');
   });
 
-  it('attaches a fresh nonce and CSP header in middleware', () => {
-    const response = middleware(new NextRequest('http://localhost/'));
-    const csp = response.headers.get('Content-Security-Policy') ?? '';
+  it('attaches distinct per-request cryptographic nonces and CSP headers in middleware', () => {
+    const first = middleware(new NextRequest('http://localhost/'));
+    const second = middleware(new NextRequest('http://localhost/'));
+    const csp = first.headers.get('Content-Security-Policy') ?? '';
     expect(csp).toContain("'nonce-");
-    expect(response.headers.get('x-middleware-request-x-nonce')).toBeTruthy();
+    expect(csp).not.toContain('unsafe-inline');
+    const firstNonce = first.headers.get('x-middleware-request-x-nonce');
+    const secondNonce = second.headers.get('x-middleware-request-x-nonce');
+    expect(firstNonce).toBeTruthy();
+    expect(secondNonce).toBeTruthy();
+    expect(firstNonce).not.toBe(secondNonce);
   });
 });
