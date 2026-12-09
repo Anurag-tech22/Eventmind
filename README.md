@@ -18,6 +18,7 @@ EventMind transforms a high-level event brief (**event type**, **date**, **INR b
 - [Getting Started](#getting-started)
 - [Available Scripts](#available-scripts)
 - [Deployment](#deployment)
+- [License](#license)
 
 ---
 
@@ -246,6 +247,7 @@ eventmind/
 │   ├── test/fixtures.ts          # Shared test fixtures
 │   └── validators/               # Deterministic schedule, budget, checklist & cross-check rules
 ├── eslint.config.ts              # Strict TypeScript + jsx-a11y + Next.js core-web-vitals rules
+├── LICENSE                       # MIT License
 ├── next.config.ts                # Security headers, SHA-256 style-src CSP, workspace tracing root
 ├── playwright.config.ts          # Isolated port configuration & Next.js webServer harness
 ├── tsconfig.json                 # Strict TypeScript configuration
@@ -318,3 +320,9 @@ npm run dev
 
 > [!IMPORTANT]
 > The built-in rate limiter ([`src/lib/rate-limit.ts`](src/lib/rate-limit.ts)) stores counters in-memory per Node.js process. For high-traffic multi-instance serverless deployments, replace it with a distributed store (such as Redis/Upstash).
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [`LICENSE`](LICENSE) file for details.

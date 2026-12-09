@@ -2,6 +2,7 @@
   "name": "eventmind",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Multi-agent event planner: Mastermind, Workhorse and Devil's Advocate build a schedule, budget split and checklist.",
   "engines": {
     "node": ">=20.11"
