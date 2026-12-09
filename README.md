@@ -17,7 +17,6 @@ EventMind transforms a high-level event brief (**event type**, **date**, **INR b
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Available Scripts](#available-scripts)
-- [Deployment](#deployment)
 - [License](#license)
 
 ---
@@ -307,19 +306,6 @@ npm run dev
 | `npm run test:coverage` | Runs Vitest with V8 coverage and 90% threshold gates.                                                                             |
 | `npm run e2e`           | Runs Playwright Chromium E2E and `@axe-core/playwright` contrast/a11y audits (`npx playwright install chromium` first if needed). |
 | `npm run verify`        | Runs `typecheck && lint && format:check && test:coverage && build`.                                                               |
-
----
-
-## Deployment
-
-### Vercel (Recommended)
-
-1. Import `Anurag-tech22/Eventmind` into Vercel.
-2. Optionally set `GEMINI_API_KEY` and `GEMINI_MODEL` in Project Environment Variables.
-3. Deploy — `maxDuration = 60` and `runtime = 'nodejs'` are preconfigured on `/api/plan`.
-
-> [!IMPORTANT]
-> The built-in rate limiter ([`src/lib/rate-limit.ts`](src/lib/rate-limit.ts)) stores counters in-memory per Node.js process. For high-traffic multi-instance serverless deployments, replace it with a distributed store (such as Redis/Upstash).
 
 ---
 
