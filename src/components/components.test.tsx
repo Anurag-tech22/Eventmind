@@ -3,9 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initialPlanState } from '@/lib/plan-state';
 import { EVENT, NOW, validPlan } from '@/test/fixtures';
-import { AgentTimeline } from './AgentTimeline';
 import { EventForm } from './EventForm';
 import { PlanView } from './PlanView';
 import { PlannerApp } from './PlannerApp';
@@ -53,63 +51,8 @@ describe('EventForm', () => {
   });
 });
 
-describe('AgentTimeline', () => {
-  it('announces status, renders Mastermind instructions and rejection reasons', () => {
-    render(
-      <AgentTimeline
-        state={{
-          ...initialPlanState,
-          status: 'running',
-          events: [
-            {
-              type: 'assignments',
-              provider: 'offline-planner',
-              tasks: [
-                {
-                  id: 't1',
-                  kind: 'budget',
-                  assignee: 'workhorse',
-                  instructions: 'Split INR 200000 carefully.',
-                },
-              ],
-            },
-            {
-              type: 'rejected',
-              task: 'budget',
-              attempt: 1,
-              issues: [{ severity: 'error', field: 'budget.items', message: 'Items do not sum' }],
-            },
-            {
-              type: 'approved',
-              task: 'schedule',
-              attempt: 1,
-              warnings: [{ severity: 'warning', field: 'schedule', message: 'Short event' }],
-            },
-          ],
-        }}
-      />,
-    );
-    expect(screen.getByRole('status').textContent).toContain('Approved the schedule');
-    expect(screen.getByText(/Split INR 200000 carefully/)).toBeTruthy();
-    expect(screen.getByText(/Items do not sum/)).toBeTruthy();
-    expect(screen.getByText(/Warning: Short event/)).toBeTruthy();
-  });
-  it('covers idle, done and error states', () => {
-    const { rerender } = render(<AgentTimeline state={initialPlanState} />);
-    expect(screen.getByRole('status').textContent).toContain('Submit the form');
-    rerender(<AgentTimeline state={{ ...initialPlanState, status: 'done', revisions: 1 }} />);
-    expect(screen.getByRole('status').textContent).toContain('1 revision.');
-    rerender(<AgentTimeline state={{ ...initialPlanState, status: 'done', revisions: 2 }} />);
-    expect(screen.getByRole('status').textContent).toContain('2 revisions.');
-    rerender(<AgentTimeline state={{ ...initialPlanState, status: 'error', message: 'Down' }} />);
-    expect(screen.getByRole('status').textContent).toContain('Down');
-    rerender(<AgentTimeline state={{ ...initialPlanState, status: 'error', message: null }} />);
-    expect(screen.getByRole('status').textContent).toContain('Something went wrong.');
-  });
-});
-
 describe('PlanView', () => {
-  it('renders tables, escapes text, toggles tasks, and exports or prints', async () => {
+  it('renders tables, escapes text, toggles tasks, and prints', async () => {
     const plan = validPlan();
     const first = plan.checklist.tasks[0];
     if (first === undefined) throw new Error('fixture');
@@ -122,10 +65,6 @@ describe('PlanView', () => {
         ],
       },
     };
-    const createObjectUrl = vi.fn(() => 'blob:mock');
-    const revokeObjectUrl = vi.fn();
-    vi.stubGlobal('URL', { createObjectURL: createObjectUrl, revokeObjectURL: revokeObjectUrl });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const printMock = vi.spyOn(window, 'print').mockImplementation(() => undefined);
 
     const { container } = render(
@@ -143,10 +82,6 @@ describe('PlanView', () => {
     expect(checkbox.checked).toBe(true);
     await userEvent.click(checkbox);
     expect(checkbox.checked).toBe(false);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Download JSON' }));
-    expect(createObjectUrl).toHaveBeenCalledOnce();
-    expect(revokeObjectUrl).toHaveBeenCalledWith('blob:mock');
 
     await userEvent.click(screen.getByRole('button', { name: 'Print plan' }));
     expect(printMock).toHaveBeenCalledOnce();

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlanStream } from '@/hooks/usePlanStream';
 import type { EventInput } from '@/schemas/event';
-import { AgentTimeline } from './AgentTimeline';
 import { EventForm } from './EventForm';
 import { PlanView } from './PlanView';
 
@@ -33,7 +32,6 @@ export function PlannerApp() {
           {state.message}
         </p>
       )}
-      <AgentTimeline state={state} />
       {state.plan !== null && (
         <PlanView
           plan={state.plan}

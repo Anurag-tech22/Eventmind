@@ -28,10 +28,8 @@ flowchart TB
   subgraph Client["Client Layer (React 19 / Next.js App Router)"]
     Form["EventForm (Client Validation + TZ Offset)"]
     Hook["usePlanStream (SSE Parser + AbortController)"]
-    Feed["AgentTimeline (Live Status + Activity Log)"]
-    View["PlanView (Tables, Checkoff, JSON & Print)"]
+    View["PlanView (Tables, Checkoff & Print)"]
     Form --> Hook
-    Hook --> Feed
     Hook --> View
   end
 
@@ -220,8 +218,8 @@ stateDiagram-v2
 | **Security**          | Zod v4 validation at every input, LLM, SSE, and env boundary; streaming UTF-8 byte cap (`2,048` B); dual IP + global rate limiter with expired-key pruning that resists key-flood eviction; server-only secrets; strict security headers (`HSTS`, `X-Frame-Options: DENY`, `nosniff`, `COOP`, `CORP`, `Referrer-Policy`, `Permissions-Policy`); production `style-src` SHA-256 CSP hash; separate `systemInstruction` role isolation in Gemini calls; React-escaped output. |
 | **Efficiency**        | Parallel task execution across `schedule`, `budget`, and `checklist` via `runTaskGroup`; end-to-end `AbortSignal` cancellation on client disconnect or user cancel; 30s timeout and 2 exponential-backoff retries per LLM call; cached Gemini SDK model instances; memoized UI sorting; lightweight client bundle (`133 kB` First Load JS on `/`).                                                                                                                          |
 | **Testing**           | Vitest suite (`78/78` passing tests across 9 suites; **99.01%** statements/lines, **94.79%** branches, **98.29%** functions, global 90% threshold); `axe-core` audits in jsdom; real-browser Playwright E2E + `@axe-core/playwright` audits in light & dark mode with color-contrast and zero console/CSP checks; CI workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).                                                                                    |
-| **Accessibility**     | WCAG 2.1 AA contrast including ≥3:1 non-text `--input-border` tokens in light & dark modes; explicit `<label>`, `aria-describedby`, `aria-invalid`, error-clear-on-edit, single `role="alert"` validation summary, focus management on errors and results; single polite `role="status"` + browsable `role="log"`; keyboard-focusable table scroll regions with `<th scope>`; interactive checklist checkboxes; `prefers-reduced-motion` and `@media print` stylesheets.    |
-| **Problem Alignment** | True 3-agent collaboration with Mastermind task instructions visible in the timeline, closed-loop cross-check repairs, timezone-accurate date checks, archetype-aware offline heuristic planning (`conference/hackathon`, `wedding/celebration`, `birthday/social`, default), in-flight cancel control, and JSON/Print export.                                                                                                                                              |
+| **Accessibility**     | WCAG 2.1 AA contrast including ≥3:1 non-text `--input-border` tokens in light & dark modes; explicit `<label>`, `aria-describedby`, `aria-invalid`, error-clear-on-edit, single `role="alert"` validation summary, focus management on errors and results; keyboard-focusable table scroll regions with `<th scope>`; interactive checklist checkboxes; `prefers-reduced-motion` and `@media print` stylesheets.                                                            |
+| **Problem Alignment** | True 3-agent collaboration, closed-loop cross-check repairs, timezone-accurate date checks, archetype-aware offline heuristic planning (`conference/hackathon`, `wedding/celebration`, `birthday/social`, default), in-flight cancel control, and Print export.                                                                                                                                                                                                             |
 
 ---
 
@@ -237,7 +235,7 @@ eventmind/
 │   │   ├── api/plan/route.ts     # Hardened SSE streaming POST endpoint
 │   │   ├── layout.tsx            # Document shell, skip link, inline GLOBAL_CSS
 │   │   └── page.tsx              # Entry Server Component
-│   ├── components/               # EventForm, AgentTimeline, PlanView, PlannerApp + a11y/unit tests
+│   ├── components/               # EventForm, PlanView, PlannerApp + a11y/unit tests
 │   ├── hooks/usePlanStream.ts    # Streaming SSE client hook with UTF-8 chunk buffering & cancel
 │   ├── lib/                      # Dates/TZ, env, form, formatting, JSON repair, rate-limit, retry, SSE
 │   ├── llm/                      # Provider interface, Gemini SDK adapter, archetype offline planner, mock
@@ -287,7 +285,7 @@ npm run dev
 ```
 
 > [!NOTE]
-> `GEMINI_API_KEY` is completely optional. When omitted, EventMind uses its built-in archetype-aware **offline planner** (`offline-planner`), clearly labelled in the Agent activity feed. When provided, Google Gemini drives Mastermind, Workhorse, and Devil's Advocate in JSON mode with `systemInstruction` isolation and Zod validation.
+> `GEMINI_API_KEY` is completely optional. When omitted, EventMind uses its built-in archetype-aware **offline planner** (`offline-planner`). When provided, Google Gemini drives Mastermind, Workhorse, and Devil's Advocate in JSON mode with `systemInstruction` isolation and Zod validation.
 
 ---
 

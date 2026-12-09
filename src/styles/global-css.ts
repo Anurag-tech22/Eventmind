@@ -153,40 +153,6 @@ button.secondary{min-height:48px}
 button.tool{font-size:.88rem}
 button.secondary:hover,button.tool:hover{border-color:var(--accent);background:var(--surface-alt)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-section[aria-labelledby=activity-heading] p[role=status]{
-  background:var(--surface-alt);
-  border:1px solid var(--border);
-  border-radius:10px;
-  padding:.55rem .85rem;
-  margin:0 0 1rem;
-  font-size:.9rem;
-  color:var(--text);
-  font-weight:500;
-}
-ol.timeline{list-style:none;margin:0;padding:0;display:grid;gap:.65rem}
-ol.timeline>li{
-  background:var(--surface-alt);
-  border:1px solid var(--border);
-  border-left:4px solid var(--input-border);
-  border-radius:10px;
-  padding:.7rem .95rem;
-}
-ol.timeline>li.tone-good{border-left-color:var(--good);background:var(--good-bg)}
-ol.timeline>li.tone-bad{border-left-color:var(--bad);background:var(--bad-bg)}
-.chip{
-  display:inline-block;
-  font-size:.74rem;
-  font-weight:700;
-  letter-spacing:.02em;
-  background:var(--accent-soft);
-  color:var(--accent);
-  border:1px solid var(--input-border);
-  border-radius:999px;
-  padding:.1rem .6rem;
-  margin-right:.55rem;
-  vertical-align:middle;
-}
-ul.issues,ul.assignments{margin:.5rem 0 0 1.15rem;padding:0;color:var(--muted);font-size:.88rem;display:grid;gap:.25rem}
 .plan-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin:.25rem 0 .9rem}
 .plan-header h2{margin:0;font-size:1.45rem}
 .plan-actions{display:flex;flex-wrap:wrap;gap:.55rem}
@@ -244,7 +210,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 }
 @media print{
   body{background:#ffffff;color:#000000}
-  .skip,form,.actions,.plan-actions,section[aria-labelledby=activity-heading]{display:none}
+  .skip,form,.actions,.plan-actions{display:none}
   .card{box-shadow:none;break-inside:avoid;border-color:#999}
 }
 `;

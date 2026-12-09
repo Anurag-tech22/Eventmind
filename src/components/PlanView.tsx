@@ -33,17 +33,6 @@ export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
     });
   };
 
-  const downloadJson = (): void => {
-    const payload = JSON.stringify({ event: event ?? null, outcome, plan }, null, 2);
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'eventmind-plan.json';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <section aria-labelledby="plan-heading">
       <div className="plan-header">
@@ -51,9 +40,6 @@ export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
           Your plan
         </h2>
         <div className="plan-actions">
-          <button type="button" className="tool" onClick={downloadJson}>
-            Download JSON
-          </button>
           <button
             type="button"
             className="tool"
@@ -75,7 +61,7 @@ export function PlanView({ plan, outcome, headingRef, event }: PlanViewProps) {
       )}
       <p className={needsAttention ? 'banner warn' : 'banner'}>
         {needsAttention
-          ? 'The Devil’s Advocate still has open concerns. Review the activity log before relying on this plan.'
+          ? 'The Devil’s Advocate still has open concerns. Review the schedule, budget, and checklist before relying on this plan.'
           : 'Approved by the Devil’s Advocate: all checks passed.'}
       </p>
       <div className="card scroll" role="region" aria-label="Schedule table" tabIndex={0}>

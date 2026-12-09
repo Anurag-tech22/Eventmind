@@ -29,7 +29,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('table', { name: 'Checklist' })).toBeVisible();
     await expect(page.getByText('Devil’s Advocate').first()).toBeVisible();
     await expect(page.getByText('Event: Tech Hackathon')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Download JSON' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Print plan' })).toBeVisible();
 
     const firstTask = page.getByRole('checkbox').first();

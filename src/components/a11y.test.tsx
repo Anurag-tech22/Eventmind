@@ -5,10 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatSse } from '@/lib/sse';
-import { initialPlanState } from '@/lib/plan-state';
 import type { AgentEvent } from '@/schemas/events';
 import { EVENT, validPlan } from '@/test/fixtures';
-import { AgentTimeline } from './AgentTimeline';
 import { EventForm } from './EventForm';
 import { PlanView } from './PlanView';
 import { PlannerApp } from './PlannerApp';
@@ -32,39 +30,6 @@ describe('axe accessibility audit', () => {
     expect(await violations(container)).toEqual([]);
   });
 
-  it('has no violations in the agent log with rejections', async () => {
-    const issue = {
-      severity: 'error' as const,
-      field: 'budget.items',
-      message: 'Items do not sum',
-    };
-    const { container } = render(
-      <AgentTimeline
-        state={{
-          ...initialPlanState,
-          status: 'running',
-          events: [
-            {
-              type: 'assignments',
-              provider: 'offline-planner',
-              tasks: [
-                {
-                  id: 'task-budget',
-                  kind: 'budget',
-                  assignee: 'workhorse',
-                  instructions: 'Split INR 500000 across categories.',
-                },
-              ],
-            },
-            { type: 'working', task: 'budget', attempt: 1 },
-            { type: 'rejected', task: 'budget', attempt: 1, issues: [issue] },
-          ],
-        }}
-      />,
-    );
-    expect(await violations(container)).toEqual([]);
-  });
-
   it('has no violations in the results tables', async () => {
     const { container } = render(
       <PlanView plan={validPlan()} outcome="approved" headingRef={createRef()} event={EVENT} />,
@@ -74,7 +39,7 @@ describe('axe accessibility audit', () => {
 });
 
 describe('PlannerApp integration', () => {
-  it('submits the form, shows the agent feed, then the plan with focus on the results heading', async () => {
+  it('submits the form and displays the plan with focus on the results heading', async () => {
     const events: AgentEvent[] = [
       { type: 'working', task: 'budget', attempt: 1 },
       { type: 'done', plan: validPlan(), status: 'approved', revisions: 0 },

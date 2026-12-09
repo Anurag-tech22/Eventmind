@@ -10,7 +10,6 @@ import {
   toIsoDateInOffset,
   toMinutes,
 } from './dates';
-import { describeEvent } from './describe';
 import { loadEnv } from './env';
 import { formatInr, titleCase } from './format';
 import { validateForm } from './form';
@@ -205,39 +204,5 @@ describe('formatting and plan state', () => {
     expect(failIfUnfinished(done, 'lost').status).toBe('done');
     const failed = applyEvents(running, [{ type: 'error', message: 'bad' }]);
     expect(failed).toMatchObject({ status: 'error', message: 'bad' });
-  });
-  it('describes every event type for the timeline', () => {
-    const issue = { severity: 'error' as const, field: 'budget.total', message: 'm' };
-    const events: AgentEvent[] = [
-      { type: 'assignments', provider: 'x', tasks: [] },
-      { type: 'working', task: 'budget', attempt: 1 },
-      { type: 'working', task: 'budget', attempt: 3 },
-      { type: 'reviewing', task: 'budget', attempt: 1 },
-      { type: 'rejected', task: 'budget', attempt: 1, issues: [issue] },
-      { type: 'approved', task: 'budget', attempt: 1, warnings: [] },
-      { type: 'approved', task: 'budget', attempt: 1, warnings: [issue, issue] },
-      { type: 'exhausted', task: 'budget', issues: [issue] },
-      { type: 'cross-check', issues: [] },
-      { type: 'cross-check', issues: [issue] },
-      { type: 'done', plan: validPlan(), status: 'approved', revisions: 0 },
-      { type: 'error', message: 'e' },
-    ];
-    const entries = events.map(describeEvent);
-    expect(entries.map((e) => e.tone)).toEqual([
-      'info',
-      'info',
-      'info',
-      'info',
-      'bad',
-      'good',
-      'good',
-      'bad',
-      'good',
-      'bad',
-      'good',
-      'bad',
-    ]);
-    expect(entries[2]?.text).toContain('revision 2');
-    expect(entries[6]?.text).toContain('2 warnings');
   });
 });
